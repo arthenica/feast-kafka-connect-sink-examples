@@ -23,7 +23,7 @@ services:
       retries: 30
 
   feast:
-    build: ${E2E_FEAST_CONTEXT:?Run scripts/test-json.sh, test-avro.sh, or test-protobuf.sh}
+    build: ${E2E_FEAST_CONTEXT:?Run an E2E script}
     volumes:
       - feast-data:/feature_repo/data
     healthcheck:

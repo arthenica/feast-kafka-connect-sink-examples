@@ -14,7 +14,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 results_dir="${E2E_LOG_DIR:-$script_dir/../test-results/all-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
 mkdir -p "$results_dir"
 results_dir="$(cd "$results_dir" && pwd)"
-scenarios=(json avro protobuf dlq-commit)
+scenarios=(json json-null avro protobuf dlq-commit)
 statuses=()
 failures=0
 trap 'exit 130' INT

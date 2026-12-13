@@ -87,7 +87,9 @@ run_e2e() {
     cp "$repo_root/tests/e2e/fixtures.py" "$repo_root/tests/e2e/verify_offline.py" "$E2E_FEAST_CONTEXT/"
     printf '\nCOPY fixtures.py verify_offline.py ./\n' >>"$E2E_FEAST_CONTEXT/Dockerfile"
     E2E_COMPOSE=(docker compose -p "$project" -f "$repo_root/tests/e2e/compose.yml")
-    [[ "$scenario" == json ]] || E2E_COMPOSE+=(--profile registry)
+    if [[ "$scenario" == avro || "$scenario" == protobuf ]]; then
+      E2E_COMPOSE+=(--profile registry)
+    fi
   fi
 
   echo "[RUN] $E2E_LABEL with $1"

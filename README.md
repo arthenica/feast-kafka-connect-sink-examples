@@ -184,37 +184,44 @@ docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
 ## Automated end-to-end tests
 
 Build a connector ZIP in the connector repository with `./gradlew connectPluginZip`, then pass
-that ZIP to any test. Run all four scenarios with one command:
+that ZIP to any test. Run all five scenarios with one command:
 
 ```bash
-./scripts/test-all.sh /path/to/feast-kafka-connect-sink-0.1.0.zip
+./scripts/test-all.sh /path/to/feast-kafka-connect-sink-0.1.1.zip
 ```
 
 Each scenario is also independently runnable:
 
 ```bash
-./scripts/test-json.sh /path/to/feast-kafka-connect-sink-0.1.0.zip
-./scripts/test-avro.sh /path/to/feast-kafka-connect-sink-0.1.0.zip
-./scripts/test-protobuf.sh /path/to/feast-kafka-connect-sink-0.1.0.zip
-./scripts/test-dlq-commit.sh /path/to/feast-kafka-connect-sink-0.1.0.zip
+./scripts/test-json.sh /path/to/feast-kafka-connect-sink-0.1.1.zip
+./scripts/test-json-null.sh /path/to/feast-kafka-connect-sink-0.1.1.zip
+./scripts/test-avro.sh /path/to/feast-kafka-connect-sink-0.1.1.zip
+./scripts/test-protobuf.sh /path/to/feast-kafka-connect-sink-0.1.1.zip
+./scripts/test-dlq-commit.sh /path/to/feast-kafka-connect-sink-0.1.1.zip
 ```
 
 | Script | Assertions |
 |---|---|
 | `test-json.sh` | The actual JSON replay producer and source-ID SMT deliver three known rows to real Feast; values, event timestamps, exact Kafka source IDs, committed offsets, an empty DLQ, and offline Parquet rows are checked. |
+| `test-json-null.sh` | A literal JSON `null` goes to the DLQ at source offset 0. The task stays running, writes the next three trips to both Feast stores, and commits offset 4. |
 | `test-avro.sh` | The actual Avro producer registers its schema and delivers the same known rows through Schema Registry decoding; online/offline values, logical timestamps, committed offsets, and an empty DLQ are checked. |
 | `test-protobuf.sh` | The actual Protobuf producer and generated message class register the schema and deliver the known rows through the connector; online/offline values, timestamps, committed offsets, and an empty DLQ are checked. |
 | `test-dlq-commit.sh` | A real Connect worker cannot commit the input offset while the rejected record's DLQ Produce request is held; delivery and the subsequent commit are checked after release. |
 
-The three feature tests generate a tiny local Parquet fixture, including a null passenger count
+The four feature tests generate a tiny local Parquet fixture, including a null passenger count
 and zero-valued features. They reuse the demo producers, connector configs, SMT source, and Feast
-image definition. They do not download the TLC dataset. Only the test flush interval/batching and
-retry settings are adjusted; the configured `online_and_offline` push mode is preserved.
+image definition. They do not download the TLC dataset. The tests adjust flush, batching and
+retry settings and keep the configured `online_and_offline` push mode.
+
+The JSON null scenario uses `StringConverter` so the connector receives the four bytes of
+`null` as text. It disables the source-ID SMT, which requires a map, and uses the feature view
+without a source ID. The test checks the original DLQ key, payload, source topic, offset and
+`MalformedRecordException` header. A Kafka tombstone would exercise a different code path.
 
 Every individual script prints `[PASS]` or `[FAIL]` and returns zero only on success. The main
-runner continues through all four scenarios even if one fails, prints a per-scenario summary,
+runner continues through all five scenarios even if one fails, prints a per-scenario summary,
 and exits nonzero if any test fails. Missing prerequisites and startup failures count as failures;
-these commands do not silently skip tests. The main runner covers these four E2E scenarios;
+these commands do not silently skip tests. The main runner covers these five E2E scenarios;
 connector unit and integration tests remain `./gradlew test` and `./gradlew integrationTest` in
 the connector repository.
 

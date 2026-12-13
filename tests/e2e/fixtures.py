@@ -15,10 +15,15 @@ TOPICS = dict(json="taxi-trips", avro="taxi-trips-avro", protobuf="taxi-trips-pr
 PREFIXES = dict(json="yellow_2024_01", avro="yellow_avro_2024_02", protobuf="yellow_protobuf_2024_03")
 
 
+def producer_format(scenario):
+    return "json" if scenario == "json-null" else scenario
+
+
 def expected_rows(scenario):
     rows = []
+    prefix = PREFIXES[producer_format(scenario)]
     for index, values in enumerate(VALUES):
-        row = dict(values, trip_id=f"{PREFIXES[scenario]}_{index:06d}",
+        row = dict(values, trip_id=f"{prefix}_{index:06d}",
                    event_timestamp=TIMESTAMPS[index])
         if scenario == "json":
             row["kafka_source_id"] = f"{TOPICS[scenario]}:0:{index}"
